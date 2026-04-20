@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regex to ε-NFA to DFA Visualizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero card hero-minimal">
+      <h1>Regex to ε-NFA to DFA Visualizer</h1>
+    </header>
+
+    <section class="overview-strip">
+      <div class="card overview-card">
+        <span class="overview-kicker">Flow</span>
+        <p>Regex → postfix → ε-NFA build steps → subset construction → DFA / minimized DFA → string simulation.</p>
+      </div>
+      <div class="meta-grid stats-strip" id="statsGrid"></div>
+    </section>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <section class="card section-gap control-card">
+          <div class="section-head">
+            <h2>Build Automata</h2>
+            <span class="pill">Regex Input</span>
+          </div>
+          <label class="label" for="regexInput">Regular Expression</label>
+          <input id="regexInput" class="text-input" type="text" value="(a|b)*abb" placeholder="Enter regex like (a|b)*abb" />
+          <div class="sample-wrap">
+            <span class="mini-label">Try a sample</span>
+            <div class="sample-buttons" id="sampleButtons"></div>
+          </div>
+          <div class="action-row stack-on-mobile">
+            <button id="buildBtn" class="primary-btn">Build Automata</button>
+            <button id="minimizeBtn" class="secondary-btn">Show Minimized DFA</button>
+          </div>
+          <p id="regexError" class="error-text" aria-live="polite"></p>
+        </section>
+
+        <section class="card section-gap control-card">
+          <div class="section-head">
+            <h2>Input String Simulation</h2>
+            <span class="pill">Step Mode</span>
+          </div>
+          <label class="label" for="stringInput">Input String</label>
+          <input id="stringInput" class="text-input" type="text" value="aabb" placeholder="Enter string over the regex alphabet" />
+          <div class="action-row wrap stack-on-mobile">
+            <button id="simulateBtn" class="primary-btn">Start</button>
+            <button id="stepBtn" class="secondary-btn">Next Step</button>
+            <button id="simAutoBtn" class="secondary-btn">Auto</button>
+            <button id="simPauseBtn" class="secondary-btn">Pause</button>
+            <button id="resetBtn" class="secondary-btn">Reset</button>
+          </div>
+
+          <div class="status-card compact-status">
+            <div><span class="status-label">Current Symbol</span><strong id="currentSymbol">—</strong></div>
+            <div><span class="status-label">Current NFA States</span><strong id="currentNfaStates">—</strong></div>
+            <div><span class="status-label">Current DFA State</span><strong id="currentDfaState">—</strong></div>
+            <div><span class="status-label">Result</span><strong id="simulationResult">Idle</strong></div>
+            <div><span class="status-label">Belongs to Selected Regex?</span><strong id="belongsResult">—</strong></div>
+          </div>
+        </section>
+
+        <section class="card section-gap trace-panel">
+          <div class="section-head trace-head">
+            <h2>Simulation Trace</h2>
+            <span class="pill">Readable Steps</span>
+          </div>
+          <div class="trace-box compact-trace">
+            <ol id="traceList"></ol>
+          </div>
+        </section>
+      </aside>
+
+      <section class="main-content">
+        <section class="card stage-card">
+          <div class="section-head">
+            <div>
+              <h2>Step-by-step ε-NFA Construction</h2>
+              <p class="section-subtext">Build fragments token by token using Thompson's Construction.</p>
+            </div>
+            <span class="pill">Construction Playback</span>
+          </div>
+          <div class="build-toolbar">
+            <div id="nfaBuildStatus" class="build-status">Ready.</div>
+            <div class="action-row wrap no-top-margin">
+              <button id="nfaStartBtn" class="secondary-btn">Start</button>
+              <button id="nfaNextBtn" class="secondary-btn">Next</button>
+              <button id="nfaAutoBtn" class="secondary-btn">Auto</button>
+              <button id="nfaPauseBtn" class="secondary-btn">Pause</button>
+            </div>
+          </div>
+          <div id="nfaGraph" class="graph-area"></div>
+        </section>
+
+        <section class="card stage-card">
+          <div class="section-head">
+            <div>
+              <h2>Step-by-step DFA Construction</h2>
+              <p class="section-subtext">Discover subset states from ε-closures and build deterministic transitions.</p>
+            </div>
+            <span class="pill">Subset Construction</span>
+          </div>
+          <div class="build-toolbar">
+            <div id="dfaBuildStatus" class="build-status">Ready.</div>
+            <div class="action-row wrap no-top-margin">
+              <button id="dfaStartBtn" class="secondary-btn">Start</button>
+              <button id="dfaNextBtn" class="secondary-btn">Next</button>
+              <button id="dfaAutoBtn" class="secondary-btn">Auto</button>
+              <button id="dfaPauseBtn" class="secondary-btn">Pause</button>
+            </div>
+          </div>
+          <div id="dfaGraph" class="graph-area"></div>
+        </section>
+
+        <div class="bottom-grid refined-bottom-grid">
+          <section class="card info-card">
+            <div class="section-head">
+              <h2>Subset Construction Table</h2>
+              <span class="pill">Academic View</span>
+            </div>
+            <div class="table-wrap">
+              <table id="subsetTable">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card info-card">
+            <div class="section-head">
+              <h2>ε-Closure Panel</h2>
+              <span class="pill">Key Closures</span>
+            </div>
+            <div id="closurePanel" class="closure-panel"></div>
+          </section>
+        </div>
+
+        <section id="minimizedSection" class="card stage-card hidden">
+          <div class="section-head">
+            <div>
+              <h2>Minimized DFA</h2>
+              <p class="section-subtext">Equivalent reduced DFA after partition refinement.</p>
+            </div>
+            <span class="pill">Optional</span>
+          </div>
+          <div id="minGraph" class="graph-area"></div>
+        </section>
+
+        <section class="card info-card">
+          <div class="section-head">
+            <h2>DFA Transition Table</h2>
+            <span class="pill">Deterministic View</span>
+          </div>
+          <div class="table-wrap">
+            <table id="transitionTable">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
